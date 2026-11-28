@@ -2,8 +2,9 @@
  * ASPECTS calculator.
  *
  * Score = 10 - (number of affected regions).
- * ≤7 = large territory infarct, poor prognosis.
- * ≥6 generally considered threshold for thrombectomy candidacy.
+ * Barber 2000: ASPECTS <=7 predicted dependence/death and symptomatic
+ * hemorrhage. 0-5 is the 'large core' range of recent thrombectomy trials.
+ * Bands: 8-10 limited, 6-7 moderate (<=7), 0-5 extensive (large core).
  *
  * Blank by default: with no region marked, a score of 10 is reported only
  * when the reader confirms "no early ischemic changes" (normalConfirmed).
@@ -12,7 +13,27 @@
 
 const NOT_ASSESSED = 'Not yet assessed: mark affected regions or confirm no early ischemic changes';
 
-export function calculateAspects(affected, side, normalConfirmed = false) {
+// Same 10 regions on CT and MRI DWI. Wording follows the modality; the
+// Barber 2000 outcome cutoff (<=7) is a CT result and is not quoted for DWI.
+const BANDS = {
+  ct: {
+    none: 'No early ischemic changes',
+    limited: 'Limited early ischemic change',
+    moderate: 'Moderate early ischemic change (ASPECTS 7 or less)',
+    extensive: 'Extensive early ischemic change (large core, ASPECTS 5 or less)',
+  },
+  dwi: {
+    none: 'No acute diffusion restriction',
+    limited: 'Limited extent of diffusion restriction',
+    moderate: 'Moderate extent of diffusion restriction',
+    extensive: 'Extensive diffusion restriction (DWI-ASPECTS 5 or less)',
+  },
+};
+
+export function calculateAspects(affected, side, normalConfirmed = false, modality = 'ct') {
+  const bands = BANDS[modality] || BANDS.ct;
+  const aspectsName = modality === 'dwi' ? 'DWI-ASPECTS' : 'ASPECTS';
+  const affectedHeading = modality === 'dwi' ? 'Regions with acute diffusion restriction' : 'Regions with early ischemic changes';
   const affectedCount = affected.size;
   const sideLabel = side === 'left' ? 'Left' : side === 'right' ? 'Right' : '';
 
@@ -28,6 +49,8 @@ export function calculateAspects(affected, side, normalConfirmed = false) {
       affectedText: 'None',
       affectedProvided: false,
       assessed: false,
+      aspectsName,
+      affectedHeading,
     };
   }
 
@@ -36,16 +59,16 @@ export function calculateAspects(affected, side, normalConfirmed = false) {
   let interpretation = '';
   let level = 0;
   if (affectedCount === 0) {
-    interpretation = 'No early ischemic changes';
+    interpretation = bands.none;
     level = 1;
   } else if (score >= 8) {
-    interpretation = 'Small territory involvement';
+    interpretation = bands.limited;
     level = 2;
   } else if (score >= 6) {
-    interpretation = 'Moderate territory involvement';
+    interpretation = bands.moderate;
     level = 3;
   } else {
-    interpretation = 'Large territory infarct';
+    interpretation = bands.extensive;
     level = 5;
   }
 
@@ -69,6 +92,8 @@ export function calculateAspects(affected, side, normalConfirmed = false) {
     affectedText,
     affectedProvided: affectedCount > 0,
     assessed: true,
+    aspectsName,
+    affectedHeading,
   };
 }
 
@@ -79,5 +104,6 @@ export function calculateAspects(affected, side, normalConfirmed = false) {
  */
 export function detectNormalAspects(text = '') {
   return /\bASPECTS\b\D{0,20}\b10\b/i.test(text)
-    || /\bno (?:acute |early )?ischemic changes?\b/i.test(text);
+    || /\bno (?:acute |early )?ischemic changes?\b/i.test(text)
+    || /\bno (?:acute )?(?:diffusion restriction|restricted diffusion)\b/i.test(text);
 }
