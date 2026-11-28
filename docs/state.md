@@ -73,7 +73,7 @@
 
 ### Testing
 - Vitest unit tests co-located with source (`*.test.js`)
-- Calculator tests for every tool, plus engine, parser, report rendering and clipboard (1345 tests + 8 todo, 52 files)
+- Calculator tests for every tool, plus engine, parser, report rendering and clipboard (1367 tests + 8 todo, 52 files)
 - `npm run test:run` for CI, `npm run test` for watch mode
 
 ### Build
@@ -308,14 +308,26 @@ Multi-modality with identical criteria: RECIST/mRECIST, PRETEXT, IDRF,
 pectus, NI-RADS, fetal ventricle; BI-RADS records modality (categories are
 shared).
 
-Still pending (need a source decision or larger UI work): O-RADS menopausal
-status and solid-component rules; Lung-RADS category 0/1, airway nodules,
-atypical cysts, S modifier, step-down of stable 3/4A; Bosniak MRI criteria
-and attenuation-based class II; LI-RADS missing ancillary features; RAPNO
-LGG major response and nadir input; hydronephrosis APRPD-vs-grade check and
-antenatal GA; GMH per-side grading; fetal biometry reference ranges (Tilea
-26-40 wk, citation volume); Sontag count -> bone age; scoliosis/Reimers
-normal-default templates (design choice); Agatston MESA percentiles.
+Remaining items done (2026-11-28): GMH per-side grading; hydronephrosis
+APRPD-vs-grade note + antenatal GA; Lung-RADS v2022 category 0/1,
+juxtapleural, airway nodules, atypical cysts, 4A step-down, S modifier;
+O-RADS US v2022 bilocular cysts, solid components (papillary projections /
+color score), shadowing, extraovarian classic lesions, menopausal status
+(O-RADS 1 vs 2); RAPNO nadir input and PD-before-response (LGG thresholds
+confirmed; RAPNO has no 'major response'); fetal cerebellum vs Dovjak 2021
+MRI centiles, BPD labelled approximate; Sontag labels.
+
+Still pending (need a primary source not available here):
+- O-RADS menopause-specific follow-up intervals and postmenopausal rules
+  beyond O-RADS 1 vs 2 (ACR O-RADS US v2022 PDF).
+- Lung-RADS category 3 -> 2 step-down at 6 months, part-solid table re-check,
+  exact S/category 1 wording (ACR Lung-RADS v2022 PDF).
+- Sontag 1939 count-to-age table (Am J Dis Child 1939;58:949-956).
+- Fetal BPD centiles (Tilea 2009 tables, or Conte 2018 for 20-24 weeks).
+- Bosniak primary table re-check (Silverman 2019 full text), LI-RADS
+  modality tags (ACR v2018 core), CAD-RADS 2.0 modifier order, SRU EDV 40.
+- Design choices left as is: scoliosis/Reimers normal-default templates;
+  Agatston MESA percentiles not modelled.
 
 ## Repo Housekeeping
 
