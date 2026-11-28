@@ -7,7 +7,7 @@ import { renderReport, renderBlocks } from '../../core/report.js';
 import { renderEditorContent } from '../../core/pill-editor.js';
 import { gmhDefinition } from './definition.js';
 import { calculateGmh } from './calculator.js';
-import { parseFindings } from '../../core/parser.js';
+import { parseSegmentedFindings } from '../../core/parser.js';
 import { gmhTemplates } from './templates.js';
 import { trackEvent } from '../../core/storage.js';
 import { initKeyboardShortcuts } from '../../core/keyboard-shortcuts.js';
@@ -24,7 +24,7 @@ function init() {
   reportEl.definition = gmhDefinition;
   reportEl.setTemplates(gmhTemplates);
 
-  const formState = { grade: null, side: null };
+  const formState = { grade: null, side: null, rightGrade: null, leftGrade: null };
   let studyAdditionalFindings = '';
   additionalFindingsEl.addEventListener('input', () => { studyAdditionalFindings = additionalFindingsEl.value; updateReport(); });
 
@@ -36,19 +36,29 @@ function init() {
     sideCard.className = 'card';
     sideCard.innerHTML = `<div class="input-group"><label>Side</label><div class="toggle-group">${gmhDefinition.sideOptions.map((o) => `<button class="toggle-group__btn ${formState.side === o.id ? 'toggle-group__btn--active' : ''}" data-value="${o.id}">${o.label}</button>`).join('')}</div></div>`;
     sideCard.querySelectorAll('.toggle-group__btn').forEach((btn) => {
-      btn.addEventListener('click', () => { formState.side = btn.dataset.value; sideCard.querySelectorAll('.toggle-group__btn').forEach((b) => b.classList.toggle('toggle-group__btn--active', b === btn)); update(); });
+      btn.addEventListener('click', () => { formState.side = btn.dataset.value; buildUI(); });
     });
     stepContainer.appendChild(sideCard);
 
-    // Grade
-    const gradeCard = document.createElement('div');
-    gradeCard.className = 'step-card card';
-    gradeCard.innerHTML = `<div class="step-card__question">Hemorrhage Grade</div><div style="display:flex; flex-direction:column; gap:var(--space-xs);">${gmhDefinition.grades.map((g) => `<button class="benign-choice ${formState.grade === g.id ? 'benign-choice--active' : ''}" data-grade="${g.id}" style="text-align:left; justify-content:flex-start;">${g.label} — ${g.description}</button>`).join('')}</div>`;
-    gradeCard.querySelectorAll('.benign-choice').forEach((btn) => {
-      btn.addEventListener('click', () => { formState.grade = btn.dataset.grade; gradeCard.querySelectorAll('.benign-choice').forEach((b) => b.classList.toggle('benign-choice--active', b.dataset.grade === formState.grade)); update(); });
-    });
-    stepContainer.appendChild(gradeCard);
+    // Grade: one card, or one per side in bilateral mode (asymmetric bleeds).
+    if (formState.side === 'bilateral') {
+      gradeCard('Right Hemorrhage Grade', 'rightGrade', true);
+      gradeCard('Left Hemorrhage Grade', 'leftGrade', true);
+    } else {
+      gradeCard('Hemorrhage Grade', 'grade', false);
+    }
     update();
+  }
+
+  function gradeCard(title, key, allowNone) {
+    const opts = [...(allowNone ? [{ id: 'none', label: 'None', description: 'No hemorrhage on this side' }] : []), ...gmhDefinition.grades];
+    const card = document.createElement('div');
+    card.className = 'step-card card';
+    card.innerHTML = `<div class="step-card__question">${title}</div><div style="display:flex; flex-direction:column; gap:var(--space-xs);">${opts.map((g) => `<button class="benign-choice ${formState[key] === g.id ? 'benign-choice--active' : ''}" data-grade="${g.id}" style="text-align:left; justify-content:flex-start;">${g.label} - ${g.description}</button>`).join('')}</div>`;
+    card.querySelectorAll('.benign-choice').forEach((btn) => {
+      btn.addEventListener('click', () => { formState[key] = btn.dataset.grade; card.querySelectorAll('.benign-choice').forEach((b) => b.classList.toggle('benign-choice--active', b.dataset.grade === formState[key])); update(); });
+    });
+    stepContainer.appendChild(card);
   }
 
   function update() { const r = calculateGmh(formState); badgeGrade.textContent = r.grade; badgeGrade.dataset.level = r.level; updateReport(); }
@@ -73,8 +83,22 @@ function init() {
   parseBtn.addEventListener('click', () => {
     const text = parseInput.value.trim();
     if (!text) return;
-    const { formState: parsed, matched, unmatched, remainder } = parseFindings(text, gmhDefinition);
-    Object.assign(formState, parsed);
+    // Laterality-aware: per-side grades go to bilateral mode.
+    const { segments, ungrouped, unmatchedSentences } = parseSegmentedFindings(text, gmhDefinition);
+    Object.assign(formState, { grade: null, rightGrade: null, leftGrade: null });
+    const bySide = Object.fromEntries(segments.filter((sg) => sg.formState.grade).map((sg) => [sg.key, sg.formState.grade]));
+    if (bySide.right && bySide.left) {
+      Object.assign(formState, { side: 'bilateral', rightGrade: bySide.right, leftGrade: bySide.left });
+    } else if (bySide.right || bySide.left) {
+      Object.assign(formState, { side: bySide.right ? 'right' : 'left', grade: bySide.right || bySide.left });
+    } else if (ungrouped.formState.grade) {
+      formState.grade = ungrouped.formState.grade;
+      if (ungrouped.formState.side && ungrouped.formState.side !== 'bilateral') formState.side = ungrouped.formState.side;
+      else if (formState.side === 'bilateral') formState.side = null;
+    }
+    const matched = [...new Set([...segments.flatMap((sg) => sg.matched), ...ungrouped.matched])];
+    const unmatched = [];
+    const remainder = unmatchedSentences.join(' ');
     additionalFindingsEl.value = remainder || '';
     studyAdditionalFindings = additionalFindingsEl.value;
     buildUI();

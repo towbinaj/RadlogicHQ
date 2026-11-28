@@ -48,8 +48,39 @@ export const oradsDefinition = {
       { id: 'hemorrhagicCyst', label: 'Hemorrhagic Cyst', tooltip: 'Reticular pattern of internal echoes (lace-like), no solid component' },
       { id: 'dermoid', label: 'Dermoid', tooltip: 'Echogenic focus with shadowing (dermoid plug/Rokitansky nodule), or diffuse/regional echogenic material' },
       { id: 'endometrioma', label: 'Endometrioma', tooltip: 'Homogeneous low-level echoes (ground glass), no solid component, no color flow within cyst' },
-      { id: 'paraovarian', label: 'Paraovarian Cyst', tooltip: 'Separate from ovary, simple cyst in broad ligament' },
-      { id: 'hydrosalpinx', label: 'Hydrosalpinx', tooltip: 'Tubular, folded, incomplete septae, cogwheel sign' },
+      { id: 'paraovarian', label: 'Paraovarian Cyst', tooltip: 'Extraovarian: separate from ovary, simple cyst in broad ligament (O-RADS 2 at any size)' },
+      { id: 'hydrosalpinx', label: 'Hydrosalpinx', tooltip: 'Extraovarian: tubular, folded, incomplete septae, cogwheel sign (O-RADS 2 at any size)' },
+      { id: 'peritonealInclusion', label: 'Peritoneal Inclusion Cyst', tooltip: 'Extraovarian: fluid conforming to pelvic peritoneal surfaces around the ovary (O-RADS 2 at any size)' },
+    ],
+  },
+
+  // Patient-level: decides O-RADS 1 (normal premenopausal follicle) vs 2.
+  menopause: {
+    id: 'menopause',
+    label: 'Menopausal Status',
+    tooltip: 'O-RADS 1 (normal ovary with follicle or corpus luteum <=3 cm) applies only before menopause',
+    options: [
+      { id: 'pre', label: 'Premenopausal' },
+      { id: 'post', label: 'Postmenopausal' },
+    ],
+  },
+
+  papillary: {
+    id: 'papillary',
+    label: 'Papillary Projections',
+    options: [
+      { id: 'lt4', label: 'Fewer than 4 (or non-papillary solid)', tooltip: 'O-RADS 4' },
+      { id: 'ge4', label: '4 or more', tooltip: 'O-RADS 5' },
+    ],
+  },
+
+  shadowing: {
+    id: 'shadowing',
+    label: 'Acoustic Shadowing',
+    tooltip: 'Smooth solid lesion with shadowing and color score 1-3 is O-RADS 3',
+    options: [
+      { id: 'no', label: 'No' },
+      { id: 'yes', label: 'Yes' },
     ],
   },
 
@@ -58,12 +89,16 @@ export const oradsDefinition = {
     id: 'morphology',
     label: 'Morphology',
     options: [
-      { id: 'unilocularSmooth', label: 'Unilocular, Smooth', tooltip: 'Unilocular cyst with smooth inner wall, no solid component' },
-      { id: 'unilocularIrregular', label: 'Unilocular, Irregular Inner Wall', tooltip: 'Unilocular cyst with irregular inner wall or solid component <3 mm' },
-      { id: 'multilocularSmooth', label: 'Multilocular, Smooth', tooltip: 'Multilocular cyst with smooth inner wall, thin septa, no solid component' },
-      { id: 'multilocularIrregular', label: 'Multilocular, Irregular', tooltip: 'Multilocular cyst with irregular inner wall, thick septa, or solid component' },
-      { id: 'solidSmooth', label: 'Solid, Smooth', tooltip: 'Solid mass with smooth external contour' },
-      { id: 'solidIrregular', label: 'Solid, Irregular', tooltip: 'Solid mass with irregular external contour or papillary projections' },
+      { id: 'unilocularSmooth', label: 'Unilocular, Smooth', tooltip: 'Unilocular cyst, smooth inner wall, no solid component' },
+      { id: 'unilocularIrregular', label: 'Unilocular, Irregular', tooltip: 'Unilocular cyst, irregular inner wall (<3 mm height), no solid component' },
+      { id: 'bilocularSmooth', label: 'Bilocular, Smooth', tooltip: 'Single smooth septation, no solid component' },
+      { id: 'bilocularIrregular', label: 'Bilocular, Irregular', tooltip: 'Single septation with irregular wall or septation, no solid component' },
+      { id: 'multilocularSmooth', label: 'Multilocular, Smooth', tooltip: 'Two or more smooth septations, no solid component' },
+      { id: 'multilocularIrregular', label: 'Multilocular, Irregular', tooltip: 'Irregular inner wall or septations, no solid component' },
+      { id: 'unilocularSolid', label: 'Unilocular + Solid', tooltip: 'Unilocular cyst with a solid component (>=3 mm), including papillary projections' },
+      { id: 'multilocularSolid', label: 'Bi-/Multilocular + Solid', tooltip: 'Bilocular or multilocular cyst with a solid component' },
+      { id: 'solidSmooth', label: 'Solid, Smooth', tooltip: 'Solid (>=80% solid) lesion with smooth outer contour' },
+      { id: 'solidIrregular', label: 'Solid, Irregular', tooltip: 'Solid lesion with irregular outer contour' },
     ],
   },
 

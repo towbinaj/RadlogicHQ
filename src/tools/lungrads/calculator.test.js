@@ -239,3 +239,62 @@ describe('Lung-RADS exam category = most suspicious nodule (audit 2026-11-28)', 
     expect(lungradsExamCategory([])).toBe(null);
   });
 });
+
+import { lungradsExam } from './calculator.js';
+
+// v2022 additions. Juxtapleural, airway, atypical cyst and 4A step-down rows
+// per Diagnostics 2023 (doi 10.3390/diagnostics13132210) and JKSR 2023
+// (doi 10.3348/jksr.2022.0136) reproductions of the ACR table.
+describe('Lung-RADS v2022 finding types (2026-11-28)', () => {
+  const c = (fs) => calculateLungrads(fs).category;
+  it('no nodules or benign (calcified / fat-containing) nodule -> 1, no size needed', () => {
+    expect(c({ noduleType: 'none' })).toBe('1');
+    expect(c({ noduleType: 'benign' })).toBe('1');
+  });
+  it('juxtapleural solid nodule <10 mm at baseline or new -> 2; >=10 mm uses solid rules', () => {
+    expect(c({ noduleType: 'juxtapleural', size: 9 })).toBe('2');
+    expect(c({ noduleType: 'juxtapleural', size: 9, priorComparison: 'new' })).toBe('2');
+    expect(c({ noduleType: 'juxtapleural', size: 12 })).toBe('4A');
+    expect(c({ noduleType: 'juxtapleural', size: 7, priorComparison: 'growing' })).toBe('4A');
+  });
+  it('airway nodules', () => {
+    expect(c({ noduleType: 'airway', airwayLevel: 'subsegmental' })).toBe('2');
+    expect(c({ noduleType: 'airway', airwayLevel: 'segmental' })).toBe('4A');
+    expect(c({ noduleType: 'airway', airwayLevel: 'segmental', priorComparison: 'new' })).toBe('4A');
+    expect(c({ noduleType: 'airway', airwayLevel: 'segmental', priorComparison: 'stable' })).toBe('4B');
+    expect(c({ noduleType: 'airway', airwayLevel: 'segmental', priorComparison: 'growing' })).toBe('4B');
+    expect(c({ noduleType: 'airway' })).toBe('--');
+  });
+  it('atypical pulmonary cysts', () => {
+    expect(c({ noduleType: 'cyst', cystType: 'thickGrowingComponent' })).toBe('3');
+    expect(c({ noduleType: 'cyst', cystType: 'thickWall' })).toBe('4A');
+    expect(c({ noduleType: 'cyst', cystType: 'multilocular' })).toBe('4A');
+    expect(c({ noduleType: 'cyst', cystType: 'thickGrowingWall' })).toBe('4B');
+    expect(c({ noduleType: 'cyst', cystType: 'multilocularProgressing' })).toBe('4B');
+  });
+  it('4A nodule stable or smaller at 3-month follow-up -> 3 (not airway)', () => {
+    expect(c({ noduleType: 'solid', size: 10, priorComparison: 'stepDown4A' })).toBe('3');
+    expect(c({ noduleType: 'airway', airwayLevel: 'segmental', priorComparison: 'stepDown4A' })).toBe('4B');
+  });
+});
+
+describe('Lung-RADS exam level: category 0 and S modifier', () => {
+  it('incomplete exam -> 0 with management', () => {
+    const r = lungradsExam(['2'], { incomplete: 'priorPending' });
+    expect(r.category).toBe('0');
+    expect(r.management).toMatch(/prior/i);
+    expect(lungradsExam(['4A'], { incomplete: 'inflammatory' }).management).toMatch(/1-3 month/);
+  });
+  it('S modifier appends to the exam category', () => {
+    expect(lungradsExam(['2', '3'], { sModifier: true }).label).toBe('3S');
+    expect(lungradsExam(['1'], {}).label).toBe('1');
+    expect(lungradsExam([], {}).label).toBe('');
+  });
+});
+
+describe('Lung-RADS airway nodule management', () => {
+  it('4A -> 3-month LDCT; persistent 4B -> bronchoscopy', () => {
+    expect(calculateLungrads({ noduleType: 'airway', airwayLevel: 'segmental' }).management).toMatch(/3 months/);
+    expect(calculateLungrads({ noduleType: 'airway', airwayLevel: 'segmental', priorComparison: 'stable' }).management).toMatch(/Bronchoscopy/);
+  });
+});

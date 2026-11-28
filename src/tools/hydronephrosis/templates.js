@@ -5,10 +5,12 @@
 // detail for the findings block.
 const FINDINGS_BLOCKS = [
   { id: 'mode', label: 'Classification', template: '{{modeLabel}}', enabled: true },
+  { id: 'ga', label: 'Gestational age', template: 'Gestational age: {{gaLabel}}', enabled: true, condition: 'gaProvided' },
   { id: 'side', label: 'Side', template: 'Side: {{sideLabel}}', enabled: true, condition: 'sideProvided' },
   { id: 'aprpd', label: 'APRPD', template: 'APRPD: {{aprpdLabel}}', enabled: true, condition: 'aprpdProvided' },
   { id: 'grade', label: 'Grade', template: '{{gradeLabel}}{{#if gradeDescription}}: {{gradeDescription}}{{/if}}', enabled: true, condition: 'gradeProvided' },
   { id: 'management', label: 'Management', template: '{{management}}', enabled: true, condition: 'managementProvided' },
+  { id: 'aprpdNote', label: 'APRPD check', template: 'Note: {{aprpdNote}}', enabled: true, condition: 'aprpdNoteProvided' },
 ];
 
 function bts(blocks, headers, impression) {

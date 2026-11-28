@@ -1,6 +1,8 @@
 const FINDINGS_BLOCKS = [
   { id: 'side', label: 'Side', template: 'Side: {{sideLabel}}', enabled: true, condition: 'sideProvided' },
-  { id: 'grade', label: 'GMH Grade', template: '{{gradeLabel}}: {{description}}', enabled: true, condition: 'gradeProvided' },
+  { id: 'grade', label: 'GMH Grade', template: '{{gradeLabel}}{{#if description}}: {{description}}{{/if}}', enabled: true, condition: 'singleGradeProvided' },
+  { id: 'right', label: 'Right', template: 'Right: {{rightGradeLabel}}', enabled: true, condition: 'rightProvided' },
+  { id: 'left', label: 'Left', template: 'Left: {{leftGradeLabel}}', enabled: true, condition: 'leftProvided' },
   { id: 'prognosis', label: 'Prognosis', template: 'Prognosis: {{prognosis}}', enabled: true, condition: 'prognosisProvided' },
 ];
 

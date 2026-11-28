@@ -6,6 +6,7 @@ const FINDINGS_BLOCKS = [
   { id: 'variant', label: 'RAPNO Variant', template: 'RAPNO criteria: {{variantFullName}} ({{sequenceNote}})', enabled: true },
   { id: 'measurements', label: 'Target Measurements', template: '{{measurementText}}', enabled: true },
   { id: 'sums', label: 'Sum of Products', template: '{{sumText}}', enabled: true, condition: 'sumProvided' },
+  { id: 'nadir', label: 'Nadir', template: '{{nadirText}}', enabled: true, condition: 'nadirText' },
   { id: 'nonTarget', label: 'Non-target Disease', template: 'Non-target disease: {{nonTargetLabel}}', enabled: true, condition: 'nonTargetProvided' },
   { id: 'newLesion', label: 'New Lesions', template: 'New lesions: {{newLesionLabel}}', enabled: true, condition: 'newLesionProvided' },
   { id: 'clinical', label: 'Clinical Status', template: 'Clinical status: {{clinicalLabel}}', enabled: true, condition: 'clinicalProvided' },

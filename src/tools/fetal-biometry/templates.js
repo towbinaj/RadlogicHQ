@@ -1,7 +1,7 @@
 const FINDINGS_BLOCKS = [
   { id: 'ga', label: 'GA', template: 'Gestational age: {{gaLabel}}', enabled: true, condition: 'gaProvided' },
   { id: 'bpd', label: 'BPD', template: 'Biparietal diameter: {{bpdLabel}} (expected mean {{bpdMean}}, {{bpdInterpretation}})', enabled: true, condition: 'bpdInterpretationProvided' },
-  { id: 'cerebellum', label: 'Cerebellum', template: 'Cerebellar transverse diameter: {{cerebellumLabel}} (expected mean {{cerebellumMean}}, {{cerebellumInterpretation}})', enabled: true, condition: 'cerebellumInterpretationProvided' },
+  { id: 'cerebellum', label: 'Cerebellum', template: 'Cerebellar transverse diameter: {{cerebellumLabel}} (50th centile {{cerebellumMean}}, {{cerebellumInterpretation}})', enabled: true, condition: 'cerebellumInterpretationProvided' },
   { id: 'cm', label: 'Cisterna Magna', template: 'Cisterna magna: {{cmLabel}} ({{cmInterpretation}})', enabled: true, condition: 'cmInterpretationProvided' },
 ];
 

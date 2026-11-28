@@ -86,3 +86,26 @@ describe('calculateGmh — impression', () => {
     expect(gmhTemplates.ps360.impression.template).toContain('{{impressionText}}');
   });
 });
+
+describe('GMH per-side grading (2026-11-28)', () => {
+  it('bilateral with different grades reports each side', () => {
+    const r = calculateGmh({ side: 'bilateral', rightGrade: 'II', leftGrade: 'IV' });
+    expect(r.impressionText).toBe('Bilateral germinal matrix hemorrhage: right Grade II, left Grade IV.');
+    expect(r.level).toBe(5);
+    expect(r.gradeLabel).toBe('Right: Grade II, Left: Grade IV');
+  });
+  it('bilateral with one side normal', () => {
+    expect(calculateGmh({ side: 'bilateral', rightGrade: 'III', leftGrade: 'none' }).impressionText)
+      .toBe('Right germinal matrix hemorrhage, Grade III. No left germinal matrix hemorrhage.');
+  });
+  it('bilateral not yet graded', () => {
+    expect(calculateGmh({ side: 'bilateral' }).impressionText).toBe('Not yet graded.');
+  });
+  it('per-side parse via laterality', async () => {
+    const { parseSegmentedFindings } = await import('../../core/parser.js');
+    const { gmhDefinition } = await import('./definition.js');
+    const r = parseSegmentedFindings('Grade II IVH on the right. Grade IV on the left.', gmhDefinition);
+    const by = Object.fromEntries(r.segments.map((s) => [s.key, s.formState.grade]));
+    expect(by).toEqual({ right: 'II', left: 'IV' });
+  });
+});

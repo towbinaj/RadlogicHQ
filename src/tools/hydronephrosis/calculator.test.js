@@ -203,3 +203,31 @@ describe('gradeForMode — parsed grade mapped into the active mode', () => {
     expect(gradeForMode(null, 'sfu')).toBeNull();
   });
 });
+
+import { aprpdMinimumGrade } from './calculator.js';
+
+describe('UTD 2014: APRPD vs chosen grade (2026-11-28)', () => {
+  it('postnatal minimum grade from APRPD', () => {
+    expect(aprpdMinimumGrade('utd-postnatal', 9)).toBe('normal');
+    expect(aprpdMinimumGrade('utd-postnatal', 10)).toBe('P1');
+    expect(aprpdMinimumGrade('utd-postnatal', 15)).toBe('P2');
+  });
+  it('antenatal thresholds depend on gestational age', () => {
+    expect(aprpdMinimumGrade('utd-antenatal', 5, 20)).toBe('A1');
+    expect(aprpdMinimumGrade('utd-antenatal', 7, 20)).toBe('A2-3');
+    expect(aprpdMinimumGrade('utd-antenatal', 7, 30)).toBe('A1');
+    expect(aprpdMinimumGrade('utd-antenatal', 10, 30)).toBe('A2-3');
+    expect(aprpdMinimumGrade('utd-antenatal', 6, null)).toBe(null); // GA needed
+  });
+  it('grade below what the APRPD implies is flagged', () => {
+    const r = calculateHydronephrosis({ side: 'right', grade: 'P1', aprpd: 25 }, 'utd-postnatal');
+    expect(r.aprpdNote).toMatch(/P2/);
+    expect(calculateHydronephrosis({ side: 'right', grade: 'P2', aprpd: 25 }, 'utd-postnatal').aprpdNote).toBe('');
+    expect(calculateHydronephrosis({ side: 'right', grade: 'P3', aprpd: 8 }, 'utd-postnatal').aprpdNote).toBe('');
+  });
+  it('bilateral flags per side; SFU has no APRPD rule', () => {
+    const r = calculateHydronephrosis({ side: 'bilateral', rightGrade: 'normal', rightAprpd: 12, leftGrade: 'P2', leftAprpd: 16 }, 'utd-postnatal');
+    expect(r.aprpdNote).toMatch(/^Right:/);
+    expect(calculateHydronephrosis({ side: 'right', grade: '1', aprpd: 30 }, 'sfu').aprpdNote).toBe('');
+  });
+});

@@ -21,6 +21,9 @@ export const gmhDefinition = {
     { id: 'bilateral', label: 'Bilateral' },
   ],
 
+  // "Grade II on the right, grade IV on the left" -> per-side grades.
+  parseSegmentation: { type: 'laterality' },
+
   parseRules: {
     grade: {
       options: {

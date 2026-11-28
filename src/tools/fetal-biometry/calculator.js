@@ -3,7 +3,7 @@
  * Compares measurements to GA-specific reference means.
  */
 
-import { BPD_MEANS, CEREBELLUM_MEANS } from './definition.js';
+import { BPD_MEANS, dovjakTcdCentiles } from './definition.js';
 
 export function calculateFetalBiometry(formState) {
   const { ga, bpd, cerebellum, cisternaMagna } = formState;
@@ -18,9 +18,10 @@ export function calculateFetalBiometry(formState) {
     bpdMean = BPD_MEANS[ga] || null;
     if (bpdMean) {
       bpdDiff = Math.round((bpd - bpdMean) * 10) / 10;
-      if (Math.abs(bpdDiff) <= 5) bpdInterpretation = 'Within normal range';
-      else if (bpdDiff > 5) bpdInterpretation = 'Above expected mean';
-      else bpdInterpretation = 'Below expected mean';
+      // BPD reference means are approximate (no verified centile table).
+      if (Math.abs(bpdDiff) <= 5) bpdInterpretation = 'Within 5 mm of approximate reference mean';
+      else if (bpdDiff > 5) bpdInterpretation = 'More than 5 mm above approximate reference mean';
+      else bpdInterpretation = 'More than 5 mm below approximate reference mean';
     }
   }
 
@@ -30,12 +31,14 @@ export function calculateFetalBiometry(formState) {
   let cerebellumDiff = null;
   let cerebellumInterpretation = '';
   if (hasGa && hasCerebellum) {
-    cerebellumMean = CEREBELLUM_MEANS[ga] || null;
-    if (cerebellumMean) {
-      cerebellumDiff = Math.round((cerebellum - cerebellumMean) * 10) / 10;
-      if (Math.abs(cerebellumDiff) <= 3) cerebellumInterpretation = 'Within normal range';
-      else if (cerebellumDiff > 3) cerebellumInterpretation = 'Above expected mean';
-      else cerebellumInterpretation = 'Below expected mean';
+    // Dovjak 2021 fetal MRI centiles (coronal transcerebellar diameter).
+    const c = dovjakTcdCentiles(ga);
+    if (c) {
+      cerebellumMean = c.p50;
+      cerebellumDiff = Math.round((cerebellum - c.p50) * 10) / 10;
+      if (cerebellum < c.p5) cerebellumInterpretation = 'Below 5th centile';
+      else if (cerebellum > c.p95) cerebellumInterpretation = 'Above 95th centile';
+      else cerebellumInterpretation = 'Within normal range (5th-95th centile)';
     }
   }
 

@@ -10,7 +10,9 @@
  * captured for display only.
  *
  * TODO: replace the manual bone-age entry with a sex-specific
- * count → bone-age lookup against the Sontag 1939 tables. When that
+ * count -> bone-age lookup against the Sontag 1939 tables (Am J Dis Child
+ * 1939;58:949-956). The table was not available in open-access sources as
+ * of 2026-11-28; the UI asks for the bone age read from the tables. When that
  * lands, the `it.todo(...)` cases in calculator.test.js become the
  * test-first failing scaffolds for the new logic. See docs/test.md
  * section 10.

@@ -17,7 +17,7 @@ describe('calculateOrads — short-circuit branches', () => {
 
   it('classic benign + simple cyst ≤30 mm → O-RADS 1 (physiologic)', () => {
     const r = calculateOrads({
-      classicBenign: 'simpleCyst', size: 25,
+      classicBenign: 'simpleCyst', size: 25, menopause: 'pre',
     });
     expect(r.categoryShort).toBe('1');
     expect(r.reason).toMatch(/physiologic/i);
@@ -32,7 +32,7 @@ describe('calculateOrads — short-circuit branches', () => {
 
   it('classic benign + simple cyst exactly 30 mm → O-RADS 1 (boundary)', () => {
     const r = calculateOrads({
-      classicBenign: 'simpleCyst', size: 30,
+      classicBenign: 'simpleCyst', size: 30, menopause: 'pre',
     });
     expect(r.categoryShort).toBe('1');
   });
@@ -86,7 +86,7 @@ describe('calculateOrads — solid lesions', () => {
   it.each([
     ['1', '3'], ['2', '4'], ['3', '4'], ['4', '5'],
   ])('solid smooth, color score %s -> O-RADS %s', (cs, cat) => {
-    expect(c({ morphology: 'solidSmooth', colorScore: cs })).toBe(cat);
+    expect(c({ morphology: 'solidSmooth', colorScore: cs, shadowing: 'no' })).toBe(cat);
   });
 
   it('solid irregular -> O-RADS 5 (color score irrelevant)', () => {
@@ -140,5 +140,43 @@ describe('calculateOrads — metadata', () => {
     expect(r.morphologyLabel).toBe('Not assessed');
     expect(r.colorScoreLabel).toBe('Not assessed');
     expect(r.peritonealLabel).toBe('Not assessed');
+  });
+});
+
+// O-RADS US v2022 rows as reproduced in Front Oncol 2024 (doi
+// 10.3389/fonc.2024.1369900, Table 3); category 1 = normal premenopausal
+// ovary with follicle / corpus luteum <=3 cm.
+describe('O-RADS US v2022 morphology rows (2026-11-28)', () => {
+  const c = (fs) => calculateOrads(fs).categoryShort;
+  it('simple cyst <=3 cm: 1 if premenopausal, 2 if postmenopausal; status needed', () => {
+    expect(c({ classicBenign: 'simpleCyst', size: 25, menopause: 'pre' })).toBe('1');
+    expect(c({ classicBenign: 'simpleCyst', size: 25, menopause: 'post' })).toBe('2');
+    expect(c({ classicBenign: 'simpleCyst', size: 25 })).toBe('--');
+    expect(c({ classicBenign: 'simpleCyst', size: 50, menopause: 'post' })).toBe('2');
+  });
+  it('extraovarian classic lesions are 2 at any size; ovarian classic >=10 cm is 3', () => {
+    expect(c({ classicBenign: 'paraovarian', size: 120 })).toBe('2');
+    expect(c({ classicBenign: 'hydrosalpinx', size: 120 })).toBe('2');
+    expect(c({ classicBenign: 'peritonealInclusion', size: 120 })).toBe('2');
+    expect(c({ classicBenign: 'dermoid', size: 120 })).toBe('3');
+  });
+  it('bilocular cysts', () => {
+    expect(c({ morphology: 'bilocularSmooth', size: 50 })).toBe('2');
+    expect(c({ morphology: 'bilocularSmooth', size: 110 })).toBe('3');
+    expect(c({ morphology: 'bilocularIrregular', size: 50 })).toBe('4');
+  });
+  it('cysts with solid components', () => {
+    expect(c({ morphology: 'unilocularSolid', papillary: 'lt4' })).toBe('4');
+    expect(c({ morphology: 'unilocularSolid', papillary: 'ge4' })).toBe('5');
+    expect(c({ morphology: 'unilocularSolid' })).toBe('--');
+    expect(c({ morphology: 'multilocularSolid', colorScore: '2' })).toBe('4');
+    expect(c({ morphology: 'multilocularSolid', colorScore: '3' })).toBe('5');
+  });
+  it('smooth solid lesions: shadowing lowers CS 2-3 to 3', () => {
+    expect(c({ morphology: 'solidSmooth', colorScore: '2', shadowing: 'yes' })).toBe('3');
+    expect(c({ morphology: 'solidSmooth', colorScore: '3', shadowing: 'no' })).toBe('4');
+    expect(c({ morphology: 'solidSmooth', colorScore: '2' })).toBe('--');
+    expect(c({ morphology: 'solidSmooth', colorScore: '1' })).toBe('3');
+    expect(c({ morphology: 'solidSmooth', colorScore: '4', shadowing: 'yes' })).toBe('5');
   });
 });
