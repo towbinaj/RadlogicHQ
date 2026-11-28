@@ -13,6 +13,8 @@ import { getSizeUnit, setStored , trackEvent } from '../../core/storage.js';
 import '../../core/tool-name.js';
 
 let masses = [createMassState(1)];
+// Patient-level menopausal status (decides O-RADS 1 vs 2 for small simple cysts).
+const patient = {};
 let activeMassIndex = 0;
 let sizeUnit = getSizeUnit('orads');
 
@@ -127,6 +129,9 @@ function init() {
     });
     stepContainer.appendChild(primaryCard);
 
+    // Menopausal status (patient-level; applies to every mass)
+    stepContainer.appendChild(buildChoiceCard(def.menopause, 'menopause', patient));
+
     // Classic benign
     stepContainer.appendChild(buildChoiceCard(def.classicBenign, 'classicBenign', fs));
 
@@ -134,6 +139,10 @@ function init() {
     const morphCard = buildChoiceCard(def.morphology, 'morphology', fs);
     morphCard.id = 'morph-card';
     stepContainer.appendChild(morphCard);
+
+    // Follow-up questions for the chosen morphology
+    if (fs.morphology === 'unilocularSolid') stepContainer.appendChild(buildChoiceCard(def.papillary, 'papillary', fs));
+    if (fs.morphology === 'solidSmooth') stepContainer.appendChild(buildChoiceCard(def.shadowing, 'shadowing', fs));
 
     // Color score
     const csCard = buildChoiceCard(def.colorScore, 'colorScore', fs);
@@ -168,6 +177,7 @@ function init() {
     card.querySelectorAll('.benign-choice').forEach((btn) => {
       btn.addEventListener('click', () => {
         fs[key] = btn.dataset.value;
+        if (key === 'morphology') { buildUI(); return; } // shows papillary / shadowing
         card.querySelectorAll('.benign-choice').forEach((b) =>
           b.classList.toggle('benign-choice--active', b === btn));
         updateDisabled();
@@ -187,6 +197,7 @@ function init() {
   }
 
   function update() {
+    for (const m of masses) m.formState.menopause = patient.menopause;
     const fs = masses[activeMassIndex].formState;
     const result = calculateOrads(fs);
     scoreDisplay.textContent = result.categoryFullLabel;
