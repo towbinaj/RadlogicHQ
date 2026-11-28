@@ -76,7 +76,16 @@ function init() {
         <label>Side</label>
         <div class="toggle-group">${def.sideOptions.map((o) => `<button class="toggle-group__btn ${formState.side === o.id ? 'toggle-group__btn--active' : ''}" data-value="${o.id}">${o.label}</button>`).join('')}</div>
       </div>
+      ${mode === 'utd-antenatal' ? `
+      <div class="input-group" style="margin-top:var(--space-sm); max-width:180px;">
+        <label for="ga-weeks" title="UTD antenatal APRPD thresholds differ before and after 28 weeks">Gestational age (weeks)</label>
+        <input type="number" id="ga-weeks" class="no-spinner" min="16" max="42" step="1" value="${formState.gaWeeks ?? ''}" placeholder="e.g., 22">
+      </div>` : ''}
     `;
+    sideCard.querySelector('#ga-weeks')?.addEventListener('input', (e) => {
+      formState.gaWeeks = e.target.value !== '' ? parseFloat(e.target.value) : null;
+      update();
+    });
     sideCard.querySelectorAll('.toggle-group__btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         formState.side = btn.dataset.value;

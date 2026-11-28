@@ -15,6 +15,34 @@ import { hydronephrosisDefinition } from './definition.js';
  *      detail. Description is suppressed in bilateral mode because two
  *      long descriptions would overflow the report.
  */
+/**
+ * UTD 2014 (Nguyen HT et al. J Pediatr Urol 2014): the lowest grade an
+ * APRPD measurement alone supports. Postnatal: <10 normal, 10-<15 P1,
+ * >=15 P2. Antenatal: 16-27 wk <4 normal, 4-<7 A1, >=7 A2-3; >=28 wk <7
+ * normal, 7-<10 A1, >=10 A2-3 (needs gestational age). Other features
+ * (calyces, ureter, parenchyma, bladder) can raise the grade further.
+ */
+export function aprpdMinimumGrade(mode, aprpd, gaWeeks = null) {
+  if (aprpd == null || aprpd < 0) return null;
+  if (mode === 'utd-postnatal') return aprpd < 10 ? 'normal' : aprpd < 15 ? 'P1' : 'P2';
+  if (mode === 'utd-antenatal') {
+    if (gaWeeks == null || gaWeeks < 16) return null;
+    const [a1, a23] = gaWeeks < 28 ? [4, 7] : [7, 10];
+    return aprpd < a1 ? 'normal' : aprpd < a23 ? 'A1' : 'A2-3';
+  }
+  return null;
+}
+
+/** Note when the chosen grade is lower than the APRPD alone supports. */
+function aprpdCheck(mode, grade, aprpd, gaWeeks, list) {
+  const min = aprpdMinimumGrade(mode, aprpd, gaWeeks);
+  if (!min || !grade) return '';
+  const idx = (g) => list.findIndex((x) => x.id === g);
+  if (idx(grade) === -1 || idx(grade) >= idx(min)) return '';
+  const label = list[idx(min)].label;
+  return `APRPD ${aprpd} mm meets at least ${label}.`;
+}
+
 export function calculateHydronephrosis(formState, mode) {
   const {
     grade, side, aprpd,
@@ -34,7 +62,13 @@ export function calculateHydronephrosis(formState, mode) {
   const modeLabels = { 'utd-postnatal': 'UTD (Postnatal)', 'utd-antenatal': 'UTD (Antenatal)', 'sfu': 'SFU' };
   const gradeLevel = (g) => !g ? 0 : (g === 'normal' || g === '0') ? 1 : (g === 'P1' || g === 'A1' || g === '1' || g === '2') ? 2 : 4;
 
+  const gaWeeks = formState.gaWeeks ?? null;
+  const gradeList = mode === 'utd-postnatal' ? def.utdPostnatal : mode === 'utd-antenatal' ? def.utdAntenatal : def.sfuGrades;
+
   if (side === 'bilateral') {
+    const rNote = aprpdCheck(mode, rightGrade, rightAprpd, gaWeeks, gradeList);
+    const lNote = aprpdCheck(mode, leftGrade, leftAprpd, gaWeeks, gradeList);
+    const aprpdNote = [rNote && `Right: ${rNote}`, lNote && `Left: ${lNote}`].filter(Boolean).join(' ');
     const rInfo = findGrade(rightGrade);
     const lInfo = findGrade(leftGrade);
     const rLevel = gradeLevel(rightGrade);
@@ -79,6 +113,10 @@ export function calculateHydronephrosis(formState, mode) {
       leftAprpdLabel: leftAprpd != null ? `${leftAprpd} mm` : '',
       leftAprpdProvided: leftAprpd != null,
       bilateral: true,
+      aprpdNote,
+      aprpdNoteProvided: !!aprpdNote,
+      gaLabel: gaWeeks != null ? `${gaWeeks} weeks` : '',
+      gaProvided: mode === 'utd-antenatal' && gaWeeks != null,
       level: Math.max(rLevel, lLevel),
     };
   }
@@ -99,6 +137,10 @@ export function calculateHydronephrosis(formState, mode) {
     aprpdLabel: aprpd != null ? `${aprpd} mm` : '',
     aprpdProvided: aprpd != null,
     bilateral: false,
+    aprpdNote: aprpdCheck(mode, grade, aprpd, gaWeeks, gradeList),
+    aprpdNoteProvided: !!aprpdCheck(mode, grade, aprpd, gaWeeks, gradeList),
+    gaLabel: gaWeeks != null ? `${gaWeeks} weeks` : '',
+    gaProvided: mode === 'utd-antenatal' && gaWeeks != null,
     level: gradeLevel(grade),
   };
 }
