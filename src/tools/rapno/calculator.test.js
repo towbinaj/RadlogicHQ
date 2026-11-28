@@ -112,9 +112,9 @@ describe('calculateRapno — manual nadir override', () => {
     const r = calculateRapno([
       target(10, 10, 10, 5, { nadirProduct: 40 }),
     ], {}, HGG);
-    // baseline -50% = PR, but we also need to see PD logic. Actually
-    // PR wins in the ordering. Let me verify: baseline -50 ≤ -50 → PR.
-    expect(r.overallResponse).toBe('PR');
+    // PD from nadir is checked first (regrowth after response), so +25%
+    // from nadir is PD even though baseline change is -50%.
+    expect(r.overallResponse).toBe('PD');
   });
 
   it('nadir override without hitting PR triggers PD when +25%', () => {
@@ -124,10 +124,10 @@ describe('calculateRapno — manual nadir override', () => {
     const r = calculateRapno([
       target(10, 10, 9, 7, { nadirProduct: 50 }),
     ], {}, HGG);
-    // blProd=100, curProd=63, pctFromBaseline=-37 → MinR (not below -50).
-    // PD check only fires if MinR branch doesn't.
+    // blProd=100, curProd=63, pctFromBaseline=-37, +26% from nadir -> PD
+    // (progression from nadir is checked before response).
     expect(r.pctFromBaseline).toBe(-37);
-    expect(r.overallResponse).toBe('MinR');
+    expect(r.overallResponse).toBe('PD');
   });
 
   it('flat baseline, nadir override → PD when current +25% from nadir', () => {
@@ -284,5 +284,14 @@ describe('calculateRapno — steroids cap minor response too', () => {
     // 20x20=400 -> 17x17=289 is -27.75% (minor response)
     const r = calculateRapno([target(20, 20, 17, 17)], { nonTarget: 'none', steroids: 'increased' }, HGG);
     expect(r.overallResponse).toBe('SD');
+  });
+});
+
+describe('RAPNO: progression from nadir is checked before response (2026-11-28)', () => {
+  it('regrowth >=25% from nadir is PD even if still >=50% below baseline', () => {
+    // baseline 100 (10x10), nadir 16, current 36 (6x6): -64% vs baseline, +125% vs nadir
+    const targets = [{ label: 'T1', blD1: 10, blD2: 10, curD1: 6, curD2: 6, nadirProduct: 16 }];
+    const r = calculateRapno(targets, { nonTarget: 'none', newLesion: 'no' }, VARIANTS.lgg);
+    expect(r.targetResponse).toBe('PD');
   });
 });

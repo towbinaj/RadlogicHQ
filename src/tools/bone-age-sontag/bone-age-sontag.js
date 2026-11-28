@@ -55,11 +55,11 @@ function init() {
     const baCard = document.createElement('div');
     baCard.className = 'card';
     baCard.innerHTML = `
-      <div class="step-card__question">Bone Age (from ossification center count)</div>
+      <div class="step-card__question" title="Enter the ossified center count and the bone age read from the Sontag tables; the count is not converted automatically">Ossification Count and Bone Age</div>
       <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap;">
         <div class="input-group" style="max-width:160px;"><label for="ossification">Ossification centers</label><input type="number" id="ossification" class="no-spinner" min="0" max="100" step="1" value="${formState.ossificationCount ?? ''}" placeholder="Count"></div>
-        <div class="input-group" style="max-width:120px;"><label for="ba-years">Years</label><input type="number" id="ba-years" class="no-spinner" min="0" max="25" step="1" value="${formState.boneAgeYears ?? ''}" placeholder="Years"></div>
-        <div class="input-group" style="max-width:120px;"><label for="ba-months">Months</label><input type="number" id="ba-months" class="no-spinner" min="0" max="11" step="1" value="${formState.boneAgeMonths ?? ''}" placeholder="Months"></div>
+        <div class="input-group" style="max-width:120px;"><label for="ba-years" title="Bone age from the Sontag (1939) tables for this count and sex">Bone age, years</label><input type="number" id="ba-years" class="no-spinner" min="0" max="25" step="1" value="${formState.boneAgeYears ?? ''}" placeholder="Years"></div>
+        <div class="input-group" style="max-width:120px;"><label for="ba-months">Bone age, months</label><input type="number" id="ba-months" class="no-spinner" min="0" max="11" step="1" value="${formState.boneAgeMonths ?? ''}" placeholder="Months"></div>
       </div>
     `;
     baCard.querySelector('#ossification').addEventListener('input', (e) => { formState.ossificationCount = e.target.value !== '' ? parseInt(e.target.value) : null; update(); });

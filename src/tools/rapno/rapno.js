@@ -81,6 +81,7 @@ function init() {
               <th>Location</th>
               <th colspan="3" style="text-align:center;">Baseline (mm)</th>
               <th colspan="3" style="text-align:center;">Current (mm)</th>
+              <th title="Smallest product since treatment (mm2); progression is measured from the nadir. Leave blank to use baseline.">Nadir</th>
             </tr>
             <tr>
               <th></th>
@@ -90,6 +91,7 @@ function init() {
               <th>Product</th>
               <th>D1</th>
               <th>D2</th>
+              <th>Product</th>
               <th>Product</th>
             </tr>
           </thead>
@@ -122,6 +124,7 @@ function init() {
       wireNumInput(row, '.rapno-bld2', 'blD2', t, i);
       wireNumInput(row, '.rapno-curd1', 'curD1', t, i);
       wireNumInput(row, '.rapno-curd2', 'curD2', t, i);
+      wireNumInput(row, '.rapno-nadir', 'nadirProduct', t, i);
     });
 
     // Add/remove targets
@@ -197,6 +200,7 @@ function init() {
         <td><input type="number" class="rapno-curd1 no-spinner" min="0" step="0.1" value="${t.curD1 ?? ''}" placeholder="D1"></td>
         <td><input type="number" class="rapno-curd2 no-spinner" min="0" step="0.1" value="${t.curD2 ?? ''}" placeholder="D2"></td>
         <td class="rapno-prod rapno-cur-prod">${curProd != null ? curProd : '—'}</td>
+        <td><input type="number" class="rapno-nadir no-spinner" min="0" step="0.1" value="${t.nadirProduct ?? ''}" placeholder="opt." title="Nadir product (mm2); blank = baseline"></td>
       </tr>
     `;
   }

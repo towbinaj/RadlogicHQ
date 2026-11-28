@@ -79,15 +79,17 @@ export function calculateRapno(targets, formState, variant) {
   // --- Target response per variant thresholds ---
   let targetResponse = null;
   if (hasBaseline && hasCurrent) {
+    // PD (relative to nadir) is checked before PR/MinR (relative to
+    // baseline), so regrowth after a response is not reported as response.
     if (currentSum === 0) {
       targetResponse = 'CR';
+    } else if (pctFromNadir != null && pctFromNadir >= variant.pdThreshold) {
+      targetResponse = 'PD';
     } else if (pctFromBaseline != null && pctFromBaseline <= variant.prThreshold) {
       targetResponse = 'PR';
     } else if (variant.hasMinorResponse && variant.minrThreshold != null
       && pctFromBaseline != null && pctFromBaseline <= variant.minrThreshold) {
       targetResponse = 'MinR';
-    } else if (pctFromNadir != null && pctFromNadir >= variant.pdThreshold) {
-      targetResponse = 'PD';
     } else {
       targetResponse = 'SD';
     }
@@ -159,6 +161,10 @@ export function calculateRapno(targets, formState, variant) {
     measurementText: measLines.length > 0 ? measLines.join('\n') : 'No targets measured',
     sumText: (hasBaseline && hasCurrent) ? `Sum of products: Baseline ${round1(baselineSum)} mm², Current ${round1(currentSum)} mm² (${pctFromBaseline >= 0 ? '+' : ''}${pctFromBaseline}%)` : '',
     sumProvided: hasBaseline && hasCurrent,
+    // Shown only when a nadir different from baseline was entered.
+    nadirText: (hasCurrent && nadirSum > 0 && details.some((d) => d.nadir != null && d.nadir !== d.blProd))
+      ? `Nadir sum of products: ${round1(nadirSum)} mm2; change from nadir ${pctFromNadir >= 0 ? '+' : ''}${pctFromNadir}%`
+      : '',
     targetResponse: targetResponse || '--',
     targetResponseLabel: targetInfo?.label || 'Incomplete',
     overallResponse: overallResponse || '--',

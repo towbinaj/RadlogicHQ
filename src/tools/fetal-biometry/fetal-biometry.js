@@ -71,7 +71,7 @@ function init() {
     const cerebRef = document.getElementById('cereb-ref');
     const cmRef = document.getElementById('cm-ref');
     if (bpdRef) bpdRef.textContent = r.bpdMean ? `Mean: ${r.bpdMean} (${r.bpdInterpretation})` : '';
-    if (cerebRef) cerebRef.textContent = r.cerebellumMean ? `Mean: ${r.cerebellumMean} (${r.cerebellumInterpretation})` : '';
+    if (cerebRef) cerebRef.textContent = r.cerebellumMean ? `50th centile: ${r.cerebellumMean} (${r.cerebellumInterpretation})` : '';
     if (cmRef) cmRef.textContent = r.cmInterpretation || 'Normal 2\u201310 mm';
 
     updateReport();
