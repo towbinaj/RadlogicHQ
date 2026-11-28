@@ -6,13 +6,15 @@ import '../../components/auth-ui.js';
 import { renderReport, renderBlocks } from '../../core/report.js';
 import { renderEditorContent, splitEditorContent } from '../../core/pill-editor.js';
 import { lungradsDefinition } from './definition.js';
-import { calculateLungrads, lungradsExamCategory } from './calculator.js';
+import { calculateLungrads, lungradsExam } from './calculator.js';
 import { lungradsTemplates } from './templates.js';
 import { parseSegmentedFindings } from '../../core/parser.js';
 import { getSizeUnit, setStored , trackEvent } from '../../core/storage.js';
 import '../../core/tool-name.js';
 
 let nodules = [createNoduleState(1)];
+// Exam-level answers: category 0 (incomplete) and S modifier.
+const examState = {};
 let activeNoduleIndex = 0;
 let sizeUnit = getSizeUnit('lungrads');
 
@@ -137,8 +139,14 @@ function init() {
     primaryCard.querySelector('#input-image').addEventListener('input', (e) => { fs.imageNumber = e.target.value.trim() || null; update(); });
     stepContainer.appendChild(primaryCard);
 
+    // Exam-level (category 0 and S modifier apply to the whole exam)
+    stepContainer.appendChild(buildChoiceCard(def.examIncomplete, 'examIncomplete', examState));
+    stepContainer.appendChild(buildChoiceCard(def.sModifier, 'sModifier', examState));
+
     // Nodule type
     stepContainer.appendChild(buildChoiceCard(def.noduleType, 'noduleType', fs));
+    if (fs.noduleType === 'airway') stepContainer.appendChild(buildChoiceCard(def.airwayLevel, 'airwayLevel', fs));
+    if (fs.noduleType === 'cyst') stepContainer.appendChild(buildChoiceCard(def.cystType, 'cystType', fs));
 
     // Solid component size (only for part-solid)
     const solidCard = document.createElement('div');
@@ -158,8 +166,10 @@ function init() {
     });
     stepContainer.appendChild(solidCard);
 
-    // Prior comparison
-    stepContainer.appendChild(buildChoiceCard(def.priorComparison, 'priorComparison', fs));
+    // Prior comparison (not needed for no nodules / benign / cysts)
+    if (!['none', 'benign', 'cyst'].includes(fs.noduleType)) {
+      stepContainer.appendChild(buildChoiceCard(def.priorComparison, 'priorComparison', fs));
+    }
 
     // Suspicious features
     stepContainer.appendChild(buildChoiceCard(def.suspicious, 'suspicious', fs));
@@ -186,6 +196,8 @@ function init() {
     card.querySelectorAll('.benign-choice').forEach((btn) => {
       btn.addEventListener('click', () => {
         fs[key] = btn.dataset.value;
+        // Nodule type changes which follow-up questions are shown.
+        if (key === 'noduleType') { buildUI(); return; }
         card.querySelectorAll('.benign-choice').forEach((b) =>
           b.classList.toggle('benign-choice--active', b === btn));
         updateDisabled();
@@ -229,13 +241,25 @@ function init() {
     const summaryLines = allData.filter((d) => d.categoryFullLabel && !/--/.test(d.categoryFullLabel)).map((d) => {
       const loc = d.locationProvided ? `${d.location} ` : '';
       const size = d.sizeProvided ? `${d.sizeMm} mm ` : '';
-      return `${d.noduleLabel}: ${loc}${size}${d.noduleTypeLabel} nodule. ${d.categoryFullLabel}. ${d.management}`;
+      const t = d.noduleType;
+      if (t === 'none') return `No lung nodules. ${d.categoryFullLabel}. ${d.management}`;
+      const what = t === 'cyst' ? 'atypical pulmonary cyst'
+        : t === 'airway' ? 'airway nodule'
+          : t === 'benign' ? 'nodule with benign calcification or fat'
+            : `${d.noduleTypeLabel} nodule`;
+      return `${d.noduleLabel}: ${loc}${size}${what}. ${d.categoryFullLabel}. ${d.management}`;
     });
     // With more than one categorized nodule, lead with the exam category
     // (the most suspicious nodule), which drives management.
-    if (summaryLines.length > 1) {
-      const exam = lungradsExamCategory(allData.map((d) => d.category));
-      if (exam) summaryLines.unshift(`Lung-RADS exam category: ${exam} (most suspicious nodule).`);
+    // Category 0 or the S modifier also put the exam category first.
+    const exam = lungradsExam(allData.map((d) => d.category), {
+      incomplete: examState.examIncomplete,
+      sModifier: examState.sModifier === 'yes',
+    });
+    if (exam.category === '0') {
+      summaryLines.unshift(`Lung-RADS 0 - Incomplete. ${exam.management}`);
+    } else if (exam.label && (summaryLines.length > 1 || examState.sModifier === 'yes')) {
+      summaryLines.unshift(`Lung-RADS exam category: ${exam.label}${summaryLines.length > 1 ? ' (most suspicious finding)' : ''}.`);
     }
 
     reportEl.renderFn = (config, _data) => {
