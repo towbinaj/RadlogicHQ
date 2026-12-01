@@ -1,36 +1,69 @@
 rules_version = '2';
 
+// Security model (reviewed 2026-12-01; tests in tests/firestore/rules.test.mjs,
+// run with `npm run test:rules`):
+// - Per-user documents are private to their owner.
+// - Ownership can never change: the owner field must stay the same on update
+//   and must equal the signed-in user on create.
+// - Template document IDs start with the owner's uid ("{uid}_{tool}_{tpl}"),
+//   so nobody can pre-create a template another user will load.
+// - Shared templates live in shared_templates/{code}: anyone can fetch one by
+//   its code, nobody can list them, only the owner can change or delete one.
+// - Analytics counters can only be created at 1 or incremented by 1.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() { return request.auth != null; }
+    function isOwner(field) { return signedIn() && resource.data[field] == request.auth.uid; }
+    function createsOwn(field) { return signedIn() && request.resource.data[field] == request.auth.uid; }
+    function keepsOwner(field) { return request.resource.data[field] == resource.data[field]; }
+
     // Profiles: users can only read/write their own
     match /profiles/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if signedIn() && request.auth.uid == userId;
     }
 
     // Preferences: users can only read/write their own
     match /user_preferences/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if signedIn() && request.auth.uid == userId;
     }
 
-    // Templates: users manage their own; anyone can read shared templates
+    // Custom templates: private to the owner; ID bound to the owner's uid.
     match /user_templates/{docId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow read: if resource.data.shareCode != null;
-      allow write: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if isOwner('userId');
+      allow create: if createsOwn('userId') && docId.matches(request.auth.uid + '_.+');
+      allow update: if isOwner('userId') && keepsOwner('userId');
     }
 
-    // Saved reports: users can only manage their own
+    // Shared templates: fetch by code only (no listing except your own).
+    match /shared_templates/{code} {
+      allow get: if true;
+      allow list: if isOwner('ownerUid');
+      allow create: if createsOwn('ownerUid')
+        && code.size() >= 10 && code.size() <= 64
+        && request.resource.data.keys().hasOnly(['ownerUid', 'toolId', 'templateId', 'config']);
+      allow update: if false;
+      allow delete: if isOwner('ownerUid');
+    }
+
+    // Saved reports: private to the owner; ownership cannot change.
     match /saved_reports/{docId} {
-      allow read, write: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if isOwner('userId');
+      allow create: if createsOwn('userId');
+      allow update: if isOwner('userId') && keepsOwner('userId');
     }
 
-    // Analytics: anyone can read, anyone can write (aggregate only, no PII)
+    // Analytics: aggregate counters only (no PII). Anyone may read, create a
+    // counter at 1, or add exactly 1. No other fields, no deletes.
     match /analytics_aggregate/{counterId} {
       allow read: if true;
-      allow write: if true;
+      allow create: if counterId.matches('^[A-Za-z0-9:_.-]{1,120}$')
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
     }
   }
 }

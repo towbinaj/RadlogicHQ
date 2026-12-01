@@ -214,10 +214,10 @@ class FeedbackWidget extends HTMLElement {
               <textarea id="fbw-body" name="body" maxlength="2000" required placeholder="What happened / what would you like? If reporting a bug, include what you expected vs what you saw."></textarea>
             </div>
 
-            <div class="fbw-field">
-              <label for="fbw-email">Your email <span style="font-weight: 400; color: var(--text-muted);">(optional, for replies)</span></label>
-              <input type="email" id="fbw-email" name="email" maxlength="200">
-            </div>
+            <p class="fbw-note" style="font-size: var(--text-xs); color: var(--text-muted); margin: 0;">
+              Feedback is posted publicly as a GitHub issue, so do not include personal or patient information.
+              Want a reply? Email radiologichq@gmail.com.
+            </p>
 
             <!-- honeypot: humans never fill this; bots do -->
             <input type="text" class="fbw-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -274,7 +274,6 @@ class FeedbackWidget extends HTMLElement {
       type: data.get('type'),
       subject: (data.get('subject') || '').trim(),
       body: (data.get('body') || '').trim(),
-      email: (data.get('email') || '').trim(),
       website: data.get('website') || '', // honeypot
       page: window.location.pathname,
       userAgent: navigator.userAgent,

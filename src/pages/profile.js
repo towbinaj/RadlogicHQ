@@ -8,6 +8,7 @@ import { getSavedReports, getPreferences, exportAllUserData, deleteAllUserData }
 import { getStored, setStored } from '../core/storage.js';
 import { toolsRegistry } from '../data/tools-registry.js';
 import { showToast } from '../core/toast.js';
+import { escapeHtml } from '../core/escape.js';
 
 function init() {
   const page = document.getElementById('profile-page');
@@ -47,10 +48,10 @@ function init() {
     page.innerHTML = `
       <div class="profile-card card">
         <div class="profile-card__header">
-          <div class="profile-card__avatar">${(user.displayName || user.email || '?')[0].toUpperCase()}</div>
+          <div class="profile-card__avatar">${escapeHtml((user.displayName || user.email || '?')[0].toUpperCase())}</div>
           <div class="profile-card__info">
-            <h2 class="profile-card__name">${user.displayName || 'User'}</h2>
-            <p class="profile-card__email">${user.email}</p>
+            <h2 class="profile-card__name">${escapeHtml(user.displayName || 'User')}</h2>
+            <p class="profile-card__email">${escapeHtml(user.email)}</p>
           </div>
         </div>
         <button class="btn profile-card__signout" id="profile-signout">Sign Out</button>
@@ -368,7 +369,7 @@ function init() {
               ${allTemplates.map((t, i) => `
                 <label style="display:flex;align-items:center;gap:var(--space-xs);font-size:var(--text-sm);cursor:pointer;">
                   <input type="checkbox" checked data-idx="${i}" style="width:16px;height:16px;accent-color:var(--accent);">
-                  ${toolNames[t.toolId] || t.toolId} (${t.templateId})
+                  ${escapeHtml(toolNames[t.toolId] || t.toolId)} (${escapeHtml(t.templateId)})
                 </label>
               `).join('')}
             </div>

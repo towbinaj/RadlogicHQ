@@ -34,6 +34,6 @@ export default defineConfig({
     rollupOptions: { input },
   },
   test: {
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.js', 'functions/**/*.test.js'],
   },
 });

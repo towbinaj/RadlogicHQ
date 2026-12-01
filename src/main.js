@@ -7,6 +7,7 @@ import { loadSharedTemplate } from './core/user-data.js';
 import { isLoggedIn } from './core/auth.js';
 import { copyToClipboard } from './core/clipboard.js';
 import { getStored, setStored, getToolDisplayName, setToolDisplayName } from './core/storage.js';
+import { escapeHtml } from './core/escape.js';
 
 // Landing page styles
 const style = document.createElement('style');
@@ -572,7 +573,7 @@ if (grid) {
     card.innerHTML = `
       <div class="tool-card__icon">${tool.icon}</div>
       <div class="tool-card__body">
-        <h2 class="tool-card__title ${isCustomName ? 'tool-card__title--custom' : ''}">${validationBadgeHtml(tool.id)}${displayName}</h2>
+        <h2 class="tool-card__title ${isCustomName ? 'tool-card__title--custom' : ''}">${validationBadgeHtml(tool.id)}${escapeHtml(displayName)}</h2>
         <p class="tool-card__desc">${tool.description}</p>
         <div class="tool-card__tags">${labels.join('')}</div>
       </div>
@@ -909,7 +910,7 @@ if (shareCode) {
         </div>
         <div class="auth-modal__body">
           <p style="font-size:var(--text-sm);color:var(--text-secondary);text-align:center;">
-            Someone shared a <strong>${toolName}</strong> report template (${shared.templateId}) with you.
+            Someone shared a <strong>${escapeHtml(toolName)}</strong> report template (${escapeHtml(shared.templateId)}) with you.
           </p>
           <div style="display:flex;gap:var(--space-sm);justify-content:center;">
             <button class="btn btn--primary" id="import-template">Import to My Account</button>
