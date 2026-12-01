@@ -34,9 +34,35 @@ function json(body, status = 200) {
   });
 }
 
-function escapeMd(s) {
-  // Avoid accidental markdown injection in the rendered issue body
-  return String(s).replace(/[`*_<>]/g, (c) => '\\' + c);
+/**
+ * Escape user text for the GitHub issue body: backslash-escape markdown and
+ * HTML syntax, and break @-mentions and #-references (a zero-width space
+ * after the symbol) so submissions cannot ping users or cross-link issues.
+ */
+export function escapeMd(s) {
+  return String(s)
+    .replace(/[\\`*_<>\[\]()!~|{}]/g, (c) => '\\' + c)
+    .replace(/([@#])(?=\w)/g, '$1\u200b');
+}
+
+/**
+ * Issue body for a feedback submission. The submitter's email is never
+ * included: the repository is public. User text is escaped and kept out of
+ * code spans (backslashes cannot escape a backtick inside one).
+ */
+export function buildIssueBody({ body, page, userAgent, ipHash }) {
+  const lines = [];
+  lines.push(escapeMd(body));
+  lines.push('');
+  lines.push('---');
+  lines.push('**Metadata**');
+  lines.push(`- Page: ${escapeMd(page || '/')}`);
+  lines.push(`- Submitted: ${new Date().toISOString()}`);
+  if (userAgent) lines.push(`- User agent: ${escapeMd(userAgent.slice(0, 200))}`);
+  lines.push(`- IP hash: ${ipHash}`);
+  lines.push('');
+  lines.push('_Submitted via the in-site feedback widget._');
+  return lines.join('\n');
 }
 
 // Best-effort per-IP rate limit.
@@ -127,23 +153,14 @@ export async function onRequestPost(context) {
     return json({ error: 'Email too long.' }, 400);
   }
 
-  // Build issue body
-  const lines = [];
-  lines.push(escapeMd(body));
-  lines.push('');
-  lines.push('---');
-  lines.push('**Metadata**');
-  lines.push(`- Page: \`${escapeMd(page || '/')}\``);
-  if (email) lines.push(`- Contact: ${escapeMd(email)}`);
-  lines.push(`- Submitted: ${new Date().toISOString()}`);
-  if (userAgent) lines.push(`- User agent: \`${escapeMd(userAgent.slice(0, 200))}\``);
-  lines.push(`- IP hash: \`${await sha256(ip).then((h) => h.slice(0, 12))}\``);
-  lines.push('');
-  lines.push('_Submitted via the in-site feedback widget._');
+  // Build issue body (email is accepted for length validation of old
+  // clients but never published).
+  const ipHash = await sha256(ip).then((h) => h.slice(0, 12));
+  const issueText = buildIssueBody({ body, page, userAgent, ipHash });
 
   const issueBody = {
-    title: `${TITLE_PREFIX[type]} ${subject}`,
-    body: lines.join('\n'),
+    title: `${TITLE_PREFIX[type]} ${subject.replace(/([@#])(?=\w)/g, '$1\u200b')}`,
+    body: issueText,
     labels: LABEL_BY_TYPE[type],
   };
 

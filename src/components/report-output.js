@@ -835,8 +835,8 @@ export class ReportOutput extends HTMLElement {
       const preview = report.reportText.substring(0, 80).replace(/\n/g, ' ');
       row.innerHTML = `
         <div class="history-item__info">
-          <span class="history-item__label">${report.label}</span>
-          <span class="history-item__preview">${preview}...</span>
+          <span class="history-item__label">${escapeHtml(report.label)}</span>
+          <span class="history-item__preview">${escapeHtml(preview)}...</span>
         </div>
         <div class="history-item__actions">
           <button class="btn history-item__load">Load</button>

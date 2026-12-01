@@ -9,9 +9,11 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
-    "check-synonyms": "node scripts/check-synonyms.js"
+    "check-synonyms": "node scripts/check-synonyms.js",
+    "test:rules": "npx --yes firebase-tools@13 emulators:exec --only firestore --project radlogichq-rules-test \"vitest run -c tests/firestore/vitest.config.mjs\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
     "vite": "^8.4.0",
     "vitest": "^4.1.12"
   },

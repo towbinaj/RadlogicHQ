@@ -29,6 +29,7 @@ Browser
             ├── profiles/{uid}
             ├── user_preferences/{uid}
             ├── user_templates/{uid_tool_tpl}
+            ├── shared_templates/{code}
             ├── saved_reports/{id}
             └── analytics_aggregate/{counterId}
 
@@ -188,7 +189,15 @@ Click "Sign In" → Modal opens
 | toolId | string |
 | templateId | string |
 | config | map (blocks, editorContent, pillStates, etc.) |
-| shareCode | string (null if not shared) |
+| shareCode | string: code of the current share in shared_templates (absent if never shared) |
+
+### shared_templates/{code}
+| Field | Type |
+|-------|------|
+| ownerUid | string (only the owner can list or delete) |
+| toolId | string |
+| templateId | string |
+| config | map (snapshot at share time) |
 
 ### saved_reports/{id}
 | Field | Type |
@@ -208,9 +217,11 @@ Click "Sign In" → Modal opens
 
 ### Firestore Rules
 - Users can only read/write their own profiles, preferences, templates, reports
-- Shared templates readable by anyone (via shareCode)
-- Analytics counters publicly readable/writable (aggregate only, no PII)
-- Verified by OWASP audit — no IDOR or over-permissive rules
+- Ownership fields can never change; template doc IDs must start with the owner's uid
+- Shared templates: `shared_templates/{code}` fetchable by code, not listable (owner may list own)
+- Analytics counters: public read; create at 1 or increment by exactly 1; no other fields, no deletes
+- Rules tests: `tests/firestore/rules.test.mjs`, run with `npm run test:rules` (Firestore emulator, needs Java)
+- Rules are deployed manually in the Firebase Console
 
 ### HTTP Security Headers (`public/_headers`)
 - **Content-Security-Policy**: strict `script-src 'self'` + Google APIs (OAuth + Firebase); `connect-src` whitelists Firebase Auth / Firestore endpoints; `frame-ancestors 'none'`; `style-src 'self' 'unsafe-inline'` (relaxation for runtime-injected component styles)

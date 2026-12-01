@@ -82,7 +82,6 @@ export async function saveTemplate(toolId, templateId, config) {
     toolId,
     templateId,
     config,
-    shareCode: null,
   }, { merge: true });
 }
 
@@ -135,7 +134,9 @@ export async function deleteTemplate(toolId, templateId) {
 }
 
 /**
- * Generate a share code for a template.
+ * Share a template: copy it to shared_templates/{code}. Anyone with the code
+ * can fetch it; shares cannot be listed (see firestore.rules). A new code is
+ * made each time; the previous share for this template is removed.
  */
 export async function shareTemplate(toolId, templateId) {
   if (!isLoggedIn()) return null;
@@ -145,20 +146,31 @@ export async function shareTemplate(toolId, templateId) {
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
 
-  const code = crypto.randomUUID().slice(0, 8);
+  const old = snap.data().shareCode;
+  if (old) {
+    try { await deleteDoc(doc(db, 'shared_templates', old)); } catch { /* old-style or already gone */ }
+  }
+
+  // 16 hex characters (64 bits) so codes cannot be guessed.
+  const code = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  await setDoc(doc(db, 'shared_templates', code), {
+    ownerUid: uid,
+    toolId,
+    templateId,
+    config: snap.data().config,
+  });
   await setDoc(ref, { shareCode: code }, { merge: true });
   return code;
 }
 
 /**
- * Load a shared template by share code.
+ * Load a shared template by share code. The owner's uid is not returned.
  */
 export async function loadSharedTemplate(shareCode) {
-  if (!db) return null;
-  const q = query(collection(db, 'user_templates'), where('shareCode', '==', shareCode));
-  const snap = await getDocs(q);
-  if (snap.empty) return null;
-  const data = snap.docs[0].data();
+  if (!db || !/^[A-Za-z0-9_-]{10,64}$/.test(shareCode || '')) return null;
+  const snap = await getDoc(doc(db, 'shared_templates', shareCode));
+  if (!snap.exists()) return null;
+  const data = snap.data();
   return { toolId: data.toolId, templateId: data.templateId, config: data.config };
 }
 
@@ -279,6 +291,11 @@ export async function deleteAllUserData() {
   const templatesQ = query(collection(db, 'user_templates'), where('userId', '==', uid));
   const templatesSnap = await getDocs(templatesQ);
   for (const d of templatesSnap.docs) await deleteDoc(d.ref);
+
+  // Delete all shared template copies
+  const sharesQ = query(collection(db, 'shared_templates'), where('ownerUid', '==', uid));
+  const sharesSnap = await getDocs(sharesQ);
+  for (const d of sharesSnap.docs) await deleteDoc(d.ref);
 
   // Delete all saved reports
   const reportsQ = query(collection(db, 'saved_reports'), where('userId', '==', uid));

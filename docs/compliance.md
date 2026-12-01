@@ -26,7 +26,7 @@ RadioLogicHQ is designed as a **clinical reference tool**, not a medical record 
 - PHI disclaimer displayed on every report output: "Do not include patient-identifying information"
 - Saved reports contain only classification criteria (TI-RADS scores, LI-RADS categories, measurements)
 - Analytics use Firestore atomic `increment()` — no read-modify-write, no user tracking
-- Firestore security rules restrict data to owning user (RLS equivalent). Verified by OWASP audit 2026-04-14 — no IDOR or over-permissive rules.
+- Firestore security rules restrict data to owning user (RLS equivalent). Re-audited 2026-12-01: ownership-transfer gap fixed and covered by emulator tests (`npm run test:rules`).
 - All data encrypted in transit (HTTPS/TLS, HSTS preload 1y) and at rest (Firestore default)
 - No server-side logging of user activity
 - Strict Content Security Policy (`public/_headers`) + X-Frame-Options DENY + Referrer-Policy — defense-in-depth against XSS / clickjacking / referer leakage
@@ -93,7 +93,6 @@ Added 2026-04-14. Users can submit bug reports / feature requests / questions vi
 | Field | Purpose | Stored where | PII? |
 |-------|---------|--------------|------|
 | Subject, body, type | User feedback content | GitHub issue body + title | PII only if user chooses to include personal info |
-| Email (optional) | Contact for replies | GitHub issue body (if user provided) | PII, user-volunteered |
 | Page path | Which page the user was on | GitHub issue body | No |
 | User agent | Browser/OS identification | GitHub issue body, truncated to 200 chars | No |
 | IP address | Rate limiting and abuse trace | **Hashed** (SHA-256, 12-char truncation) in issue body | Pseudonymized — raw IP is discarded after hashing |
@@ -164,6 +163,14 @@ Full audit conducted across `src/`, `functions/`, `firestore.rules`, HTML entrie
 - `package-lock.json` present; `npm audit` reports 0 vulnerabilities post-upgrade.
 - Template shareCode is brute-force resistant (8-char UUID slice).
 - No source maps, debug endpoints, or unused routes exposed in production.
+
+### 2026-12-01 — Security review (manual; Claude Security plugin unavailable in this environment)
+**High (fixed):** Firestore rules let a user transfer a template or saved report to another uid on update, and create a template under another user's document ID, so content (e.g. template text that ends up in reports) could be planted in another account. Shared templates were listable by anyone and exposed owner uids. Fix: ownership immutable on update, template IDs bound to the creator's uid, shares moved to `shared_templates/{code}` (get by code, no listing, no owner uid returned by the client). Verified with 12 emulator tests (`tests/firestore/rules.test.mjs`). Old 8-character share links stop working.
+**Medium (fixed):** HTML injection via the shared-template invite (tool name / template ID from Firestore) and saved-report history (label / preview); profile name/email/template ID also escaped. Shared `escapeHtml()` in `src/core/escape.js`. CSP already blocked script execution.
+**Medium (fixed):** feedback widget published the optional contact email in public GitHub issues. Email field removed; the form says feedback is public and gives the contact address for replies; the function never includes email.
+**Low-medium (fixed):** analytics counters were writable without limits (any field, value or delete). Now create-at-1 / increment-by-1 only, counter ID pattern enforced.
+**Low (fixed):** feedback issue text: @-mentions and #-references neutralized, markdown/HTML escaped, user values no longer placed in code spans. Tests in `functions/api/feedback.test.js`.
+**Reviewed, no action:** no secrets in repo or history; `npm audit` 0; CSP/HSTS/frame headers strong; token never logged.
 
 ### 2026-04-14 — HL7 v2 interface compatibility audit
 Scanned all `src/tools/**/templates.js` and `definition.js` for characters that corrupt HL7 v2 ORU messages when present in OBX-5 content.
